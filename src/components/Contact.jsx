@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import SectionHeader from './SectionHeader';
 
-const FORM_ENDPOINT = 'https://formsubmit.co/ajax/dizitaleraa@gmail.com';
+const FORM_ENDPOINT = '/api/contact';
 
 const SERVICE_OPTIONS = [
   'Website Development',
@@ -93,10 +93,8 @@ export default function Contact({ preselectedTopic }) {
           company: company || 'Not provided',
           service: formData.service,
           message: details,
-          _subject: `New Project Inquiry: ${formData.service} - ${name}`,
           _url: window.location.href,
-          _template: 'table',
-          _captcha: 'false',
+          _honey: honey,
         }),
       });
 
