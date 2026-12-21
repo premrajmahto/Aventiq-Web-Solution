@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import {
   CheckCircle2,
   ExternalLink,
+  Loader2,
   Mail,
   MapPin,
   MessageCircle,
@@ -11,6 +12,8 @@ import {
   Send,
 } from 'lucide-react';
 import SectionHeader from './SectionHeader';
+
+const FORM_ENDPOINT = 'https://formsubmit.co/ajax/dizitaleraa@gmail.com';
 
 const SERVICE_OPTIONS = [
   'Website Development',
@@ -34,7 +37,9 @@ export default function Contact({ preselectedTopic }) {
     details: '',
   });
   const [submitted, setSubmitted] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [honey, setHoney] = useState('');
 
   useEffect(() => {
     if (preselectedTopic) {
@@ -51,13 +56,66 @@ export default function Contact({ preselectedTopic }) {
     if (error) setError('');
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!formData.name.trim() || !formData.email.trim() || !formData.details.trim()) {
+    if (honey) return;
+
+    const name = formData.name.trim();
+    const email = formData.email.trim();
+    const phone = formData.phone.trim();
+    const company = formData.company.trim();
+    const details = formData.details.trim();
+
+    if (!name || !email || !details) {
       setError('Please fill in your name, email address, and project details.');
       return;
     }
-    setSubmitted(true);
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setError('Please enter a valid email address.');
+      return;
+    }
+
+    setError('');
+    setIsSubmitting(true);
+
+    try {
+      const response = await fetch(FORM_ENDPOINT, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({
+          Name: name,
+          Email: email,
+          Phone: phone || 'Not provided',
+          Company: company || 'Not provided',
+          Service: formData.service,
+          'Project Details': details,
+          _replyto: email,
+          _subject: `New Project Inquiry: ${formData.service} - ${name}`,
+          _template: 'table',
+          _captcha: 'false',
+          _honey: honey,
+        }),
+      });
+
+      const data = await response.json().catch(() => null);
+
+      if (!response.ok || (data && (data.success === false || data.success === 'false'))) {
+        throw new Error(data?.message || 'Unable to send inquiry right now.');
+      }
+
+      setSubmitted(true);
+    } catch (err) {
+      setError(
+        err?.message ||
+          'Something went wrong while sending your inquiry. Please try again or reach out via WhatsApp.'
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleReset = () => {
@@ -235,6 +293,16 @@ export default function Contact({ preselectedTopic }) {
               </div>
             ) : (
               <form onSubmit={handleSubmit} className="space-y-5" noValidate>
+                <input
+                  type="text"
+                  name="_honey"
+                  value={honey}
+                  onChange={(e) => setHoney(e.target.value)}
+                  className="hidden"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  aria-hidden="true"
+                />
                 <div>
                   <h3 className="font-display text-2xl font-bold text-white">
                     Request a Free Strategy Call &amp; Quote
@@ -353,10 +421,20 @@ export default function Contact({ preselectedTopic }) {
 
                 <button
                   type="submit"
-                  className="btn-primary-glow inline-flex w-full items-center justify-center gap-2 rounded-full px-7 py-4 text-sm font-semibold text-white cursor-pointer sm:text-base"
+                  disabled={isSubmitting}
+                  className="btn-primary-glow inline-flex w-full items-center justify-center gap-2 rounded-full px-7 py-4 text-sm font-semibold text-white cursor-pointer disabled:cursor-not-allowed disabled:opacity-70 sm:text-base"
                 >
-                  Send Project Inquiry
-                  <Send className="h-4 w-4" />
+                  {isSubmitting ? (
+                    <>
+                      Sending Inquiry...
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    </>
+                  ) : (
+                    <>
+                      Send Project Inquiry
+                      <Send className="h-4 w-4" />
+                    </>
+                  )}
                 </button>
               </form>
             )}
