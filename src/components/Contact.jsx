@@ -87,24 +87,29 @@ export default function Contact({ preselectedTopic }) {
           Accept: 'application/json',
         },
         body: JSON.stringify({
-          Name: name,
-          Email: email,
-          Phone: phone || 'Not provided',
-          Company: company || 'Not provided',
-          Service: formData.service,
-          'Project Details': details,
-          _replyto: email,
+          name,
+          email,
+          phone: phone || 'Not provided',
+          company: company || 'Not provided',
+          service: formData.service,
+          message: details,
           _subject: `New Project Inquiry: ${formData.service} - ${name}`,
+          _url: window.location.href,
           _template: 'table',
           _captcha: 'false',
-          _honey: honey,
         }),
       });
 
       const data = await response.json().catch(() => null);
+      const isSuccess =
+        response.ok &&
+        data !== null &&
+        (data.success === true || data.success === 'true');
 
-      if (!response.ok || (data && (data.success === false || data.success === 'false'))) {
-        throw new Error(data?.message || 'Unable to send inquiry right now.');
+      if (!isSuccess) {
+        throw new Error(
+          data?.message || 'Unable to send inquiry right now. Please try again.'
+        );
       }
 
       setSubmitted(true);
